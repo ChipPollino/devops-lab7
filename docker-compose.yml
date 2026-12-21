@@ -1,0 +1,39 @@
+name: polina-lab6
+services:
+  api:
+    image: polina-lab6-api:latest
+    build: ./backend
+    env_file: backend/.env
+    ports:
+      - "127.0.0.1::8080"
+    networks: [frontend, backend]
+    depends_on:
+      db:
+        condition: service_healthy
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: devopsLabs
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    networks: [backend]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d devopsLabs"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+  nginx:
+    build: ./nginx
+    ports:
+      - "127.0.0.1::80"
+    networks: [frontend]
+    volumes:
+      - ./nginx/dist:/public:ro
+    depends_on: [api]
+networks:
+  frontend:
+  backend:
+volumes:
+  postgres_data:
